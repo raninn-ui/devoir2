@@ -1,91 +1,51 @@
 package com.ranine.applications.security;
 
-import javax.sql.DataSource;
-
+import java.util.Collections;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
-import org.springframework.security.provisioning.JdbcUserDetailsManager;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+import org.springframework.web.cors.CorsConfigurationSource;
 
+import jakarta.servlet.http.HttpServletRequest;
+
+import org.springframework.web.cors.CorsConfiguration;
 @Configuration
+@EnableWebSecurity
 public class SecurityConfig {
-
 	@Bean
-	public PasswordEncoder passwordEncoder () {
-		return new BCryptPasswordEncoder();
-	}
-
-
-	@Bean
-	SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception
-	{
-		http.authorizeHttpRequests((requests)->requests
-
-				.requestMatchers("/showCreate","/saveApplication").hasAnyAuthority("ADMIN","AGENT")
-				.requestMatchers("/modifierApplication","/supprimerApplication").hasAuthority("ADMIN")
-				.requestMatchers("/ListeApplications").hasAnyAuthority("ADMIN","AGENT","USER")
-				.requestMatchers("/login","/webjars/**").permitAll()
-				.anyRequest().authenticated())
-
-		//.formLogin(Customizer.withDefaults())
-		.formLogin((formLogin) -> formLogin
-				 .loginPage("/login")
-				 .defaultSuccessUrl("/") )
+	public SecurityFilterChain filterChain (HttpSecurity http) throws Exception
+	{ http.sessionManagement( session ->
+	session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+.csrf( csrf -> csrf.disable()) 
 		
-		.httpBasic(Customizer.withDefaults())
+		.cors(cors -> cors.configurationSource(new CorsConfigurationSource() {
+            @Override
+            public CorsConfiguration getCorsConfiguration(HttpServletRequest request) {
+                CorsConfiguration cors = new CorsConfiguration();
+                cors.setAllowedOrigins(Collections.singletonList("http://localhost:4200"));
+                cors.setAllowedMethods(Collections.singletonList("*"));
+                cors.setAllowedHeaders(Collections.singletonList("*"));
+                cors.setExposedHeaders(Collections.singletonList("Authorization"));
+                
+                return cors;
+            }
+        }))
+	 .authorizeHttpRequests( requests -> requests
 
-		.exceptionHandling((exception)->
-		exception.accessDeniedPage("/accessDenied"));
-
-		return http.build();
+	.requestMatchers("/api/all/**").hasAnyAuthority("ADMIN","USER")
+	.requestMatchers(HttpMethod.GET,"/api/getbyid/**").hasAnyAuthority("ADMIN","USER")
+	.requestMatchers(HttpMethod.POST,"/api/addapp/**").hasAnyAuthority("ADMIN")
+	.requestMatchers(HttpMethod.PUT,"/api/updateapp/**").hasAuthority("ADMIN")
+	.requestMatchers(HttpMethod.DELETE,"/api/delapp/**").hasAuthority("ADMIN")
+	.anyRequest().authenticated() )
+	.addFilterBefore(new JWTAuthorizationFilter(),
+	 UsernamePasswordAuthenticationFilter.class);
+	return http.build();
 	}
-
-	/*
-	@Bean
-	public UserDetailsService userDetailsService(DataSource dataSource) {
-	JdbcUserDetailsManager jdbcUserDetailsManager =new JdbcUserDetailsManager(dataSource);
-
-	jdbcUserDetailsManager.setUsersByUsernameQuery("select username , password, enabled from user where username =?");
-	jdbcUserDetailsManager.setAuthoritiesByUsernameQuery("SELECT u.username, r.role as authority " +
-														"FROM user_role ur, user u , role r " +
-										"WHERE u.user_id = ur.user_id AND ur.role_id = r.role_id AND u.username = ?");
-
-	 return jdbcUserDetailsManager;
-	 }
-	 */
-	
-	/*@Bean
-	public InMemoryUserDetailsManager userDetailsService() {
-		PasswordEncoder passwordEncoder = passwordEncoder ();
-
-		UserDetails admin = User
-				.withUsername("admin")
-				.password(passwordEncoder.encode("123"))
-				.authorities("ADMIN")
-				.build();
-		UserDetails userRanine = User
-				.withUsername("ranine")
-				.password(passwordEncoder.encode("123"))
-				.authorities("AGENT","USER")
-				.build();
-		UserDetails user1 = User
-				.withUsername("user1")
-				.password(passwordEncoder.encode("123"))
-				.authorities("USER")
-				.build();
-
-		return new InMemoryUserDetailsManager(admin, userRanine,user1);
-	}*/
-
-	
-	
-
 }

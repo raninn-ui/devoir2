@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ranine.applications.dto.ApplicationDTO;
 import com.ranine.applications.entities.Application;
 import com.ranine.applications.services.AppService;
 
@@ -22,34 +21,43 @@ public class ApplicationRESTController {
 	@Autowired
 	AppService appService;
 
-	@RequestMapping(method = RequestMethod.GET)
-	public List<ApplicationDTO> getAllApps(){
+	@RequestMapping(path="all",method = RequestMethod.GET)
+	public List<Application> getAllApps(){
 		return appService.getAllApps();
 	}
 	
-	@RequestMapping(value="/{id}",method = RequestMethod.GET)
-	public ApplicationDTO getApplicayionById(@PathVariable("id") Long id) {
+	@RequestMapping(value="/getbyid/{id}",method = RequestMethod.GET)
+	public Application getAppById(@PathVariable("id") Long id) {	
 		return appService.getApp(id);
-	}
+    }
 	
-	@RequestMapping(method = RequestMethod.POST)
-	public ApplicationDTO createApp(@RequestBody ApplicationDTO applicationDTO) {
-	return appService.saveApp(applicationDTO);
+	@RequestMapping(path="/addapp",method = RequestMethod.POST)
+	public Application createApp(@RequestBody Application application) {
+		return appService.saveApp(application);
 	}
 
-	@RequestMapping(method = RequestMethod.PUT)
-	public ApplicationDTO updateApp(@RequestBody ApplicationDTO applicationDTO) {
-	return appService.updateApp(applicationDTO);
+	@RequestMapping(path="/updateapp",method = RequestMethod.PUT)
+	public Application updateApp(@RequestBody Application application) {
+		return appService.updateApp(application);
 	}
 
-	@RequestMapping(value="/{id}",method = RequestMethod.DELETE)
+	@RequestMapping(value="/delapp/{id}",method = RequestMethod.DELETE)
 	public void deleteApp(@PathVariable("id") Long id)
 	{
 		appService.deleteAppById(id);
 	}
+	
+	@RequestMapping(value="/appsEdit/{idEdit}",method = RequestMethod.GET)
+	public List<Application> getApplicationsByEditId(@PathVariable("idEdit") Long idEdit) {
+		return appService.findByEditeurIdEdit(idEdit);
+	 }
 
-	@RequestMapping(value="/appsedit/{idEdit}",method = RequestMethod.GET)
-	public List<Application> getAppsByEditId(@PathVariable("idEdit") Long idEdit) {
-	return appService.findByEditeurIdEdit(idEdit);
+	@RequestMapping(value="/appsByName/{nom}",method = RequestMethod.GET)
+	public List<Application> findByNomAppContains(@PathVariable("nom") String nom) {
+		return appService.findByNomAppContains(nom);
 	}
+
+	
+	
+
 }
