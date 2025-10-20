@@ -1,7 +1,5 @@
-export class User{
-    username!:string ;
-    password !: string ;
-    roles!:string[];
-    email!: string ;
-    enabled!: boolean
+export interface User {
+name: string;
+email?: string;
+username?: string;
 }

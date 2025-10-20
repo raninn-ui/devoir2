@@ -4,7 +4,7 @@ import { Component } from '@angular/core';
   selector: 'app-forbidden',
   imports: [],
   templateUrl: './forbidden.component.html',
-  styles: ``
+  styleUrl: './forbidden.component.css'
 })
 export class ForbiddenComponent {
 

@@ -10,8 +10,7 @@
                         <th>Id</th>
                         <th>Nom</th>
                         <th>Nombre de telechargement</th>
-                        <th>Release Date</th>
-                        <th>Editeur</th>                    </tr>
+                        <th>Release Date</th>                   </tr>
                 </thead>
                 }
                 @for (application of applications; track application.idApp;
@@ -24,11 +23,6 @@
                         <td>{{application.nomApp}}</td>
                         <td>{{application.nbtl}}</td>
                         <td>{{application.releasedate | date:'yyyy-MM-dd'}}</td>
-                        <td>{{application.editeur.nomEdit}}</td>
-                        @if(authService.isAdmin()) {
-                        <td><a class="btn btn-danger" (click)="supprimerApplication(application)">Supprimer</a></td>
-                        <td><a class="btn btn-success" [routerLink]="['/updateApplication',application.idApp]">Modifier</a></td>
-                        }
                     </tr>
                 </tbody>
                 }
