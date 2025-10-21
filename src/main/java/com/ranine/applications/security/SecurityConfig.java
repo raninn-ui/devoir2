@@ -1,28 +1,36 @@
 package com.ranine.applications.security;
 
 import java.util.Collections;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import org.springframework.web.cors.CorsConfiguration;
+
+
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+	@Autowired
+	KeycloakRoleConverter keycloakRoleConverter;
+	
 	@Bean
 	public SecurityFilterChain filterChain (HttpSecurity http) throws Exception
-	{ http.sessionManagement( session ->
-	session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-.csrf( csrf -> csrf.disable()) 
+	{
+		http.sessionManagement( session -> 
+		session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+		.csrf( csrf -> csrf.disable()) 
 		
 		.cors(cors -> cors.configurationSource(new CorsConfigurationSource() {
             @Override
@@ -36,16 +44,20 @@ public class SecurityConfig {
                 return cors;
             }
         }))
-	 .authorizeHttpRequests( requests -> requests
+				
+	     .authorizeHttpRequests( requests -> requests
+			    		  .requestMatchers("/api/all/**").hasAnyAuthority("ADMIN","USER")
+						  .requestMatchers(HttpMethod.GET,"/api/getbyid/**").hasAnyAuthority("ADMIN",
+						  "USER")
+						  .requestMatchers(HttpMethod.POST,"/api/addprod/**").hasAnyAuthority("ADMIN")
+						  .requestMatchers(HttpMethod.PUT,"/api/updateprod/**").hasAuthority("ADMIN")
+						  .requestMatchers(HttpMethod.DELETE,"/api/delprod/**").hasAuthority("ADMIN")
+						.anyRequest().authenticated() )
+	     //.oauth2ResourceServer(rs -> rs.jwt(Customizer.withDefaults()));
+	     .oauth2ResourceServer(rs->rs.jwt(jwt->
+	     jwt.jwtAuthenticationConverter(keycloakRoleConverter)));
 
-	.requestMatchers("/api/all/**").hasAnyAuthority("ADMIN","USER")
-	.requestMatchers(HttpMethod.GET,"/api/getbyid/**").hasAnyAuthority("ADMIN","USER")
-	.requestMatchers(HttpMethod.POST,"/api/addapp/**").hasAnyAuthority("ADMIN")
-	.requestMatchers(HttpMethod.PUT,"/api/updateapp/**").hasAuthority("ADMIN")
-	.requestMatchers(HttpMethod.DELETE,"/api/delapp/**").hasAuthority("ADMIN")
-	.anyRequest().authenticated() )
-	.addFilterBefore(new JWTAuthorizationFilter(),
-	 UsernamePasswordAuthenticationFilter.class);
+	
 	return http.build();
 	}
 }
